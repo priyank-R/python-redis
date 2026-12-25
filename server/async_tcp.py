@@ -3,7 +3,7 @@ import socket
 import logging
 from datetime import datetime, timedelta
 from core.eval import ExpireSample
-from server.processing import read_command, respond, respondError
+from server.processing import respond, respondError, read_commands
 
 logger = logging.getLogger()
 
@@ -66,11 +66,12 @@ def RunAsyncTcpServer(host = '0.0.0.0', port = 7379):
                     if event_mask & select.EPOLLIN:
                         client = fd_to_socket[fd]
                         data = client.recv(RECV_BUFFER)
-                        data, e = read_command(data)
-                        if not data: 
-                            respondError(e if e else "Some error occured", client)
+                        commands = read_commands(data)
+                        if commands:
+                            respond(commands, client)
                         else:
-                            respond(data, client)
+                            logger.error("No commands to process !")
+                            respondError(Exception("No commands found"), client)
 
                     if event_mask & (select.EPOLLHUP | select.EPOLLERR):
                         # Socket disconnected - Perform cleanup.

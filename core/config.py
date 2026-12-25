@@ -2,7 +2,7 @@ from core.errors import ERRORS
 
 class Config:
     def __init__(self):
-        self.MAX_KEYS = 5
+        self.MAX_KEYS = 100
 
     def set_config(self,opts: {}):
         if isinstance(opts, dict):

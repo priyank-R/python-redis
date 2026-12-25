@@ -1,28 +1,23 @@
 import logging
 import socket 
-from core.resp import readArrayString
+from core.resp import readArrayString, decode
 from core.eval import evalAndRespond, evalPING
 from core.cmd import RedisCmd
 
 logger = logging.getLogger()
-def read_command(data: bytes):
-    v,e = readArrayString(data)
-    if v and not e:
-        return RedisCmd(v[0], v[1:]), None
-    if e:
-        return None, e
-    
-    return None, Exception('Valid command not found')
+def read_commands(data: bytes):
+    commands = decode(data)
+    result = []
+    for c in commands:
+        if not isinstance(c, Exception):
+            result.append(RedisCmd(c[0], c[1:]))
+    return result
+            
+def respond(cmds: list[RedisCmd], tcp_conn: socket):
+    evalAndRespond(cmds, tcp_conn)
 
-    
-def respond(cmd: RedisCmd, tcp_conn: socket):
-    err = evalAndRespond(cmd, tcp_conn)
-    if err: 
-        respondError(err, tcp_conn)
-
-def respondError(error: Exception | str, tcp_conn: socket.socket):
-    e = str(error) if isinstance(error, str) else error
+def respondError(e: Exception, client: socket.socket):
     try:
-        tcp_conn.sendall(f"-{e}\r\n".encode('utf-8'))
+        client.sendall(f"-\r\n{e}\r\n".encode('utf-8'))
     except Exception as e:
-        logger.error(f"Error running sendall: {str(e)}")
+        logger.error(e)
