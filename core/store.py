@@ -23,10 +23,11 @@ def Delete(key)->bool:
 
 def Expire(key, expiryMs)->int:
     value = Get(key)
-    if value and value.expiryMs > datetime.now().timestamp() * 1000:
-        # update the expiry 
-        value.expiryMs = datetime.now().timestamp() * 1000 + expiryMs
-        return 1
+    if value:
+        if value.expiryMs == -1 or value.expiryMs > datetime.now().timestamp() * 1000:
+            # update the expiry 
+            value.expiryMs = datetime.now().timestamp() * 1000 + expiryMs
+            return 1
     return 0
     
 
