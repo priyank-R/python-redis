@@ -7,6 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     procps \
     less \
+    netcat-openbsd \
     redis-server \
     && rm -rf /var/lib/apt/lists/*
 

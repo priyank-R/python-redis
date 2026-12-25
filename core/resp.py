@@ -52,20 +52,11 @@ def readArray(data: bytes) -> tuple[list[object], int, Exception | None]:
     
     return arr, pos, None
 
-def readArrayString(data: bytes)-> tuple[list[str], int, Exception | None]:
-    v, e = decode(data)
-    print(v)
-
+def readArrayString(v: list)-> tuple[list[str], int, Exception | None]:
     if isinstance(v, list):
         for index, value in enumerate(v):
             v[index] = str(value)
-    else:
-        if e:
-            return None, e
-        else:
-            return None, Exception('decoded value is not an array')
-
-    return v, None
+    return v
 
 def readInt64(data: bytes) -> tuple[int, int, Exception | None]:
     value, delta, error = readSimpleString(data)
@@ -98,9 +89,18 @@ def decodeOne(data: bytes) -> tuple[object, int, Exception | None]:
     return None, 0, None
 
 
-def decode(data: bytes) -> tuple[object, Exception | None]:
+def decode(data: bytes) -> tuple[object, int, Exception | None]:
     if len(data) == 0:
-        return None, Exception("No data")
+        return [Exception("No data")]
 
-    value, _, error = decodeOne(data)
-    return value, error
+    o = 0 
+    values = []
+    while o < len(data):
+        v, _o, e = decodeOne(data[o:])
+        o+=_o
+        if e: 
+            values.append(e)
+        if v: 
+            values.append(readArrayString(v))
+
+    return values
