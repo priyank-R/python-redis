@@ -8,6 +8,7 @@ from core.cmd import RedisCmd
 from core.store import NewObj,store, Put, Get, Delete, Expire
 from core.config import config
 from core.evict import evict
+from core.aof import dumpAllAof
 
 logger = logging.getLogger()
 
@@ -129,6 +130,12 @@ def evalEXPIRE(args: list[str], client: socket.socket):
     expired = Expire(key, expiryMs)
     return Encode(expired)
 
+def evalBGREWRITEAOF(client: socket.socket):
+    is_success = dumpAllAof()
+    if is_success:
+        return RESPOK
+    return Encode(Exception(ERRORS.BGREWRITEAOFFAILED))
+
 
 def ExpireSample():
     """
@@ -176,6 +183,8 @@ def evalAndRespond(cmds: list[RedisCmd], client: socket.socket) -> Exception | N
             result_buffer+= evalDEL(args,client)
         elif command.upper() == 'EXPIRE':
             result_buffer+= evalEXPIRE(args,client)
+        elif command.upper() == 'BGREWRITEAOF':
+            result_buffer+= evalBGREWRITEAOF(client)
         else:
             result_buffer+=evalPING([], client)
 
