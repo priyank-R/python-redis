@@ -6,6 +6,8 @@ from datetime import datetime
 from core.errors import ERRORS
 from core.cmd import RedisCmd
 from core.store import NewObj,store, Put, Get, Delete, Expire
+from core.config import config
+from core.evict import evict
 
 logger = logging.getLogger()
 
@@ -81,6 +83,10 @@ def evalSET(args: list[str], client: socket.socket):
                     return Exception(ERRORS.SYNTAX_ERROR)
                 
             break
+    if (len(store) >= config.MAX_KEYS):
+        logger.info("MAX_KEYS reached - Evicting 1 key")
+        evict()
+
     Put(key, NewObj(value, exDurationMs))
     client.sendall("+OK\r\n".encode())
     return None 
